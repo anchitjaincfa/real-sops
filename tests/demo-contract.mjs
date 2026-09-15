@@ -39,3 +39,7 @@ for (const file of appFiles) {
   for (const pattern of suspicious) assert.doesNotMatch(value,pattern,`Suspicious content in ${relative(root,file)}.`);
 }
 console.log(`Demo contract passed: ${appFiles.length} source files and root route verified.`);
+
+assert.match(corpus,/role=["']switch["']/, "Expected accessible switch semantics.");
+assert.match(corpus,/aria-checked/, "Expected toggles to expose checked state.");
+assert.match(corpus,/aria-label/, "Expected labeled controls.");
