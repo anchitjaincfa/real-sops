@@ -1,0 +1,1 @@
+import type{Metadata}from"next";import"./globals.css";export const metadata:Metadata={title:"The Real SOPs",description:"Evidence-backed SOP reality checks and drift monitoring."};export default function L({children}:{children:React.ReactNode}){return <html lang="en"><body>{children}</body></html>}

@@ -1,0 +1,1 @@
+import{Workspace}from"@/components/workspace";export default async function P({params}:{params:Promise<{slug?:string[]}>}){return <Workspace route={(await params).slug?.join("/")||""}/>}
