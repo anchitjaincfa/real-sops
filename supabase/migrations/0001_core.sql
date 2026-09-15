@@ -57,6 +57,7 @@ create table public.sop_documents (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   archived_at timestamptz,
+  unique (id, tenant_id),
   unique nulls not distinct (tenant_id, source_kind, source_external_id)
 );
 create index sop_documents_tenant_idx on public.sop_documents(tenant_id, updated_at desc);
@@ -64,7 +65,7 @@ create index sop_documents_tenant_idx on public.sop_documents(tenant_id, updated
 create table public.sop_versions (
   id uuid primary key default gen_random_uuid(),
   tenant_id uuid not null references public.tenants(id) on delete cascade,
-  sop_document_id uuid not null references public.sop_documents(id) on delete cascade,
+  sop_document_id uuid not null,
   version_number integer not null check (version_number > 0),
   status public.sop_version_status not null default 'draft',
   source_uri text,
@@ -75,6 +76,7 @@ create table public.sop_versions (
   approved_by uuid references auth.users(id) on delete set null,
   created_by uuid references auth.users(id) on delete set null,
   created_at timestamptz not null default now(),
+  foreign key (sop_document_id, tenant_id) references public.sop_documents(id, tenant_id) on delete cascade,
   unique (sop_document_id, version_number),
   unique (tenant_id, normalized_sha256),
   unique (id, tenant_id),
@@ -107,7 +109,7 @@ create index sop_clauses_version_idx on public.sop_clauses(tenant_id, sop_versio
 create table public.rulesets (
   id uuid primary key default gen_random_uuid(),
   tenant_id uuid not null references public.tenants(id) on delete cascade,
-  sop_document_id uuid not null references public.sop_documents(id) on delete cascade,
+  sop_document_id uuid not null,
   sop_version_id uuid not null,
   version_number integer not null check (version_number > 0),
   name text not null,
@@ -117,6 +119,7 @@ create table public.rulesets (
   activated_by uuid references auth.users(id) on delete set null,
   created_by uuid references auth.users(id) on delete set null,
   created_at timestamptz not null default now(),
+  foreign key (sop_document_id, tenant_id) references public.sop_documents(id, tenant_id) on delete cascade,
   foreign key (sop_version_id, sop_document_id) references public.sop_versions(id, sop_document_id),
   unique (sop_document_id, version_number),
   unique (id, tenant_id)
