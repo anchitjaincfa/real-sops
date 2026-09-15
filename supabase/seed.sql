@@ -239,7 +239,7 @@ insert into public.finding_evidence (
   '61000000-0000-4000-8000-000000000003',
   '10000000-0000-4000-8000-000000000001',
   '60000000-0000-4000-8000-000000000002',
-  'sop_clause','22000000-0000-4000-8000-000000000003',0,146,
+  'sop_clause','22000000-0000-4000-8000-000000000003',null,0,146,
   'The case note must record the refund amount, purchase date, reason, approval reference when required, and customer notification.',
   '{"page":3,"section":"2.4"}'
 ),
