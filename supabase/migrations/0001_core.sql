@@ -411,6 +411,21 @@ create table public.audit_events (
 );
 create index audit_events_tenant_time_idx on public.audit_events(tenant_id, occurred_at desc, id);
 
+-- Securely bootstrap the creator as owner before membership RLS applies.
+create or replace function public.bootstrap_tenant_owner()
+returns trigger language plpgsql security definer set search_path=public as $$
+begin
+  if new.created_by is not null then
+    insert into public.memberships(tenant_id,user_id,role,created_by)
+    values (new.id,new.created_by,'owner',new.created_by)
+    on conflict (tenant_id,user_id) do nothing;
+  end if;
+  return new;
+end $$;
+create trigger tenants_bootstrap_owner after insert on public.tenants
+for each row execute function public.bootstrap_tenant_owner();
+revoke all on function public.bootstrap_tenant_owner() from public;
+
 -- Membership helpers are SECURITY DEFINER to avoid recursive RLS on memberships.
 create or replace function public.is_tenant_member(target_tenant uuid)
 returns boolean language sql stable security definer set search_path=public
