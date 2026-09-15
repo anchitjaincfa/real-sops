@@ -446,6 +446,45 @@ revoke all on function public.has_tenant_role(uuid, public.member_role[]) from p
 grant execute on function public.is_tenant_member(uuid) to authenticated;
 grant execute on function public.has_tenant_role(uuid, public.member_role[]) to authenticated;
 
+-- Release-gate invariants.
+alter table public.rules add constraint rules_contest_forces_quarantine
+check (contested_at is null or (status='quarantined' and not alert_enabled));
+alter table public.findings add constraint findings_confirmed_is_not_unconfirmed
+check (status <> 'confirmed' or not is_unconfirmed);
+
+create or replace function public.protect_rule_calibration()
+returns trigger language plpgsql as $$ begin
+  if auth.role() <> 'service_role' and (
+    new.calibrated_sample_size is distinct from old.calibrated_sample_size or
+    new.calibrated_true_positives is distinct from old.calibrated_true_positives or
+    new.alert_enabled is distinct from old.alert_enabled
+  ) then raise exception 'calibration and alert eligibility are service-managed'; end if;
+  if new.contested_at is not null then
+    new.status := 'quarantined'; new.alert_enabled := false;
+    if new.contested_by is null then new.contested_by := auth.uid(); end if;
+  end if;
+  return new;
+end $$;
+create trigger rules_protect_calibration before update on public.rules
+for each row execute function public.protect_rule_calibration();
+
+create or replace function public.protect_approved_sop_version()
+returns trigger language plpgsql as $$ begin
+  if old.status <> 'draft' then raise exception 'approved SOP versions are immutable'; end if;
+  return case when tg_op='DELETE' then old else new end;
+end $$;
+create trigger sop_versions_approved_immutable before update or delete on public.sop_versions
+for each row execute function public.protect_approved_sop_version();
+
+create or replace function public.protect_approved_sop_clause()
+returns trigger language plpgsql as $$ declare version_status public.sop_version_status; begin
+  select status into version_status from public.sop_versions where id=old.sop_version_id;
+  if version_status <> 'draft' then raise exception 'clauses of approved SOP versions are immutable'; end if;
+  return case when tg_op='DELETE' then old else new end;
+end $$;
+create trigger sop_clauses_approved_immutable before update or delete on public.sop_clauses
+for each row execute function public.protect_approved_sop_clause();
+
 -- Generic immutability and tenant-id protections.
 create or replace function public.reject_mutation()
 returns trigger language plpgsql as $$ begin
